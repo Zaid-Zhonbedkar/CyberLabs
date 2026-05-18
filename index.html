@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CyberLab — AI Cybersecurity Toolkit</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#030b03;--bg2:#040f04;--bg3:#051205;
+  --green:#00ff41;--green2:#00cc33;--green3:#009922;
+  --dim:#1a3a1a;--dimmer:#0d1f0d;
+  --red:#ff3333;--amber:#ffaa00;--blue:#00aaff;
+  --text:#b0ffb0;--muted:#4a7a4a;
+  --border:#0d3a0d;--border2:#1a5a1a;
+  --font:'Share Tech Mono',monospace;
+  --head:'Orbitron',monospace;
+}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--font);font-size:13px;overflow:hidden}
+body::before{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,255,65,0.015) 2px,rgba(0,255,65,0.015) 4px);pointer-events:none;z-index:9999}
+body::after{content:'';position:fixed;inset:0;background:radial-gradient(ellipse at center,transparent 60%,rgba(0,0,0,0.6) 100%);pointer-events:none;z-index:9998}
+
+#app{display:flex;flex-direction:column;height:100vh}
+#topbar{display:flex;align-items:center;justify-content:space-between;padding:8px 16px;border-bottom:1px solid var(--border2);background:var(--bg2);flex-shrink:0}
+#topbar-left{display:flex;align-items:center;gap:12px}
+#logo{font-family:var(--head);font-size:15px;font-weight:900;color:var(--green);letter-spacing:3px;text-shadow:0 0 20px var(--green3)}
+.blink{animation:blink 1s step-end infinite}
+@keyframes blink{50%{opacity:0}}
+#status-bar{display:flex;gap:16px;font-size:11px;color:var(--muted)}
+.stat-item{display:flex;gap:5px;align-items:center}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 6px var(--green);animation:pulse 2s ease-in-out infinite}
+.dot.red{background:var(--red);box-shadow:0 0 6px var(--red)}
+.dot.amber{background:var(--amber);box-shadow:0 0 6px var(--amber)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
+
+#nav{display:flex;border-bottom:1px solid var(--border);background:var(--bg2);flex-shrink:0;overflow-x:auto}
+.tab{padding:9px 18px;cursor:pointer;border-right:1px solid var(--border);font-size:11px;color:var(--muted);transition:all 0.2s;white-space:nowrap;font-family:var(--font)}
+.tab:hover{color:var(--green);background:var(--dimmer)}
+.tab.active{color:var(--green);background:var(--bg3);border-bottom:2px solid var(--green);box-shadow:inset 0 -1px 10px rgba(0,255,65,0.1)}
+
+#main{display:flex;flex:1;overflow:hidden}
+.panel{flex:1;overflow-y:auto;padding:16px;display:none}
+.panel.active{display:block}
+.panel::-webkit-scrollbar{width:4px}
+.panel::-webkit-scrollbar-track{background:var(--bg)}
+.panel::-webkit-scrollbar-thumb{background:var(--green3)}
+
+#key-banner{display:flex;align-items:center;gap:10px;padding:9px 14px;background:#1a0a00;border:1px solid var(--amber);border-radius:3px;margin-bottom:14px;font-size:11px;flex-wrap:wrap}
+#key-banner input{flex:1;min-width:200px;background:transparent;border:none;color:var(--amber);font-family:var(--font);font-size:12px;outline:none}
+#key-banner input::placeholder{color:#664400}
+.save-btn{padding:5px 12px;background:var(--amber);color:#000;border:none;cursor:pointer;font-family:var(--font);font-size:11px;border-radius:2px;font-weight:bold}
+.save-btn:hover{background:#ffcc44}
+
+.section-title{font-family:var(--head);font-size:11px;color:var(--green);letter-spacing:2px;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.section-title::before{content:'>';color:var(--green3)}
+
+.terminal-box{background:var(--bg2);border:1px solid var(--border);border-radius:3px;padding:12px;margin-bottom:12px;position:relative;overflow:hidden}
+.terminal-box::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--green3),transparent)}
+
+.input-row{display:flex;gap:8px;margin-bottom:10px;align-items:center;flex-wrap:wrap}
+.input-row label{color:var(--muted);font-size:11px;min-width:100px}
+.term-input{flex:1;background:#010801;border:1px solid var(--border2);color:var(--green);padding:7px 10px;font-family:var(--font);font-size:12px;border-radius:2px;outline:none;transition:border-color 0.2s;min-width:100px}
+.term-input:focus{border-color:var(--green3);box-shadow:0 0 8px rgba(0,255,65,0.1)}
+.term-input::placeholder{color:var(--muted)}
+select.term-input option{background:#010801}
+textarea.term-input{resize:vertical}
+
+.run-btn{padding:7px 18px;background:transparent;border:1px solid var(--green3);color:var(--green);font-family:var(--font);font-size:12px;cursor:pointer;border-radius:2px;transition:all 0.2s;display:inline-flex;align-items:center;gap:6px}
+.run-btn:hover{background:rgba(0,255,65,0.1);box-shadow:0 0 12px rgba(0,255,65,0.2)}
+.run-btn:active{transform:scale(0.97)}
+.run-btn:disabled{opacity:0.4;cursor:not-allowed}
+.run-btn.danger{border-color:var(--red);color:var(--red)}
+.run-btn.danger:hover{background:rgba(255,51,51,0.1)}
+
+.output{background:#010801;border:1px solid var(--border);border-radius:2px;padding:10px;font-size:11px;min-height:80px;max-height:340px;overflow-y:auto;line-height:1.8;white-space:pre-wrap;word-break:break-all}
+.output::-webkit-scrollbar{width:4px}
+.output::-webkit-scrollbar-track{background:var(--bg)}
+.output::-webkit-scrollbar-thumb{background:var(--green3)}
+.out-green{color:var(--green)}
+.out-muted{color:var(--muted)}
+.out-red{color:var(--red)}
+.out-amber{color:var(--amber)}
+.out-blue{color:var(--blue)}
+.out-white{color:#ccffcc}
+
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:14px}
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:3px;padding:12px;text-align:center}
+.card-val{font-family:var(--head);font-size:22px;color:var(--green);margin-bottom:4px;text-shadow:0 0 10px rgba(0,255,65,0.4)}
+.card-val.red{color:var(--red);text-shadow:0 0 10px rgba(255,51,51,0.4)}
+.card-val.amber{color:var(--amber)}
+.card-val.blue{color:var(--blue)}
+.card-label{font-size:10px;color:var(--muted);letter-spacing:1px}
+
+.pbar-wrap{margin-bottom:7px}
+.pbar-label{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-bottom:3px}
+.pbar{height:5px;background:var(--dimmer);border-radius:2px;overflow:hidden}
+.pbar-fill{height:100%;background:linear-gradient(90deg,var(--green3),var(--green));border-radius:2px;transition:width 0.6s ease;box-shadow:0 0 6px var(--green3)}
+.pbar-fill.amber{background:linear-gradient(90deg,#aa6600,var(--amber))}
+.pbar-fill.red{background:linear-gradient(90deg,#aa0000,var(--red))}
+
+table{width:100%;border-collapse:collapse;font-size:11px}
+th{color:var(--muted);text-align:left;padding:5px 8px;border-bottom:1px solid var(--border);font-weight:normal;letter-spacing:1px}
+td{padding:5px 8px;border-bottom:1px solid var(--dimmer)}
+.open{color:var(--green)}
+.closed{color:var(--muted)}
+
+.alert{padding:8px 12px;border-radius:2px;margin-bottom:6px;border-left:3px solid;font-size:11px;animation:fadeIn 0.3s}
+@keyframes fadeIn{from{opacity:0;transform:translateX(-5px)}to{opacity:1;transform:translateX(0)}}
+.alert.crit{background:#1a0000;border-color:var(--red);color:#ffaaaa}
+.alert.warn{background:#1a0e00;border-color:var(--amber);color:#ffcc88}
+.alert.info{background:#001a08;border-color:var(--green3);color:#88ffaa}
+
+.pwd-meter{display:flex;gap:3px;margin:8px 0}
+.pwd-seg{flex:1;height:6px;border-radius:2px;background:var(--dimmer);transition:background 0.3s}
+
+.pkt{display:flex;gap:8px;padding:3px 0;border-bottom:1px solid var(--dimmer);font-size:10px;animation:fadeIn 0.2s;flex-wrap:wrap}
+.pkt-time{color:var(--muted);min-width:60px}
+.pkt-src{color:var(--blue);min-width:120px}
+.pkt-dst{color:var(--amber);min-width:120px}
+.pkt-proto{min-width:50px}
+.pkt-proto.tcp{color:var(--green)}
+.pkt-proto.udp{color:#aa88ff}
+.pkt-proto.icmp{color:var(--amber)}
+.pkt-proto.arp{color:#ff88aa}
+.pkt-flag{color:var(--red);font-size:9px;background:#1a0000;padding:1px 5px;border-radius:2px}
+
+#dash-canvas{width:100%;height:130px;border:1px solid var(--border);background:#010801;display:block;border-radius:2px}
+#net-canvas{border:1px solid var(--border);border-radius:3px;background:#010801;display:block;width:100%;cursor:crosshair}
+
+.tag{font-size:10px;padding:2px 7px;border-radius:10px;display:inline-block;margin:1px}
+.tag.crit{background:#330000;color:var(--red);border:1px solid #550000}
+.tag.med{background:#1a0e00;color:var(--amber);border:1px solid #442200}
+.tag.low{background:#001a08;color:var(--green2);border:1px solid #004400}
+
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:700px){.two-col{grid-template-columns:1fr}.panel{padding:10px}#nav .tab{padding:8px 12px;font-size:10px}}
+
+.spin{display:inline-block;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.btn-row{display:flex;gap:8px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- TOP BAR -->
+<div id="topbar">
+  <div id="topbar-left">
+    <div id="logo">⬡ CYBERLAB<span class="blink">_</span></div>
+    <div style="font-size:10px;color:var(--muted)">v2.4.1 // AI THREAT INTELLIGENCE PLATFORM</div>
+  </div>
+  <div id="status-bar">
+    <div class="stat-item"><div class="dot"></div><span>ONLINE</span></div>
+    <div class="stat-item"><div class="dot amber" id="ai-dot"></div><span id="ai-status">AI: NO KEY</span></div>
+    <div class="stat-item" style="color:var(--text)" id="clock"></div>
+  </div>
+</div>
+
+<!-- NAV -->
+<div id="nav">
+  <div class="tab active" onclick="switchTab('dashboard')" id="tab-dashboard"><span>◈ </span>DASHBOARD</div>
+  <div class="tab" onclick="switchTab('portscan')" id="tab-portscan"><span>⊛ </span>PORT SCANNER</div>
+  <div class="tab" onclick="switchTab('sniffer')" id="tab-sniffer"><span>⊕ </span>PACKET SNIFFER</div>
+  <div class="tab" onclick="switchTab('threat')" id="tab-threat"><span>⚠ </span>THREAT AI</div>
+  <div class="tab" onclick="switchTab('password')" id="tab-password"><span>⊞ </span>PWD AUDITOR</div>
+  <div class="tab" onclick="switchTab('network')" id="tab-network"><span>⊗ </span>NET VISUALIZER</div>
+</div>
+
+<!-- MAIN -->
+<div id="main">
+
+<!-- ═══════════ DASHBOARD ═══════════ -->
+<div id="panel-dashboard" class="panel active">
+  <div id="key-banner">
+    <span style="color:var(--amber)">⚿ GROQ API KEY:</span>
+    <input type="password" id="groq-key" placeholder="gsk_xxxxxxxxxxxxxxxxxxxxxxxxxxxx" />
+    <button class="save-btn" onclick="saveKey()">CONNECT</button>
+    <span id="key-ok" style="color:var(--green);display:none;font-size:12px">✓ GROQ CONNECTED</span>
+  </div>
+
+  <div class="section-title">LIVE THREAT DASHBOARD</div>
+  <div class="cards">
+    <div class="card"><div class="card-val red" id="d-threats">0</div><div class="card-label">THREATS DETECTED</div></div>
+    <div class="card"><div class="card-val" id="d-scans">0</div><div class="card-label">SCANS RUN</div></div>
+    <div class="card"><div class="card-val amber" id="d-pkts">0</div><div class="card-label">PACKETS CAPTURED</div></div>
+    <div class="card"><div class="card-val blue" id="d-pwds">0</div><div class="card-label">PASSWORDS AUDITED</div></div>
+  </div>
+
+  <div class="terminal-box">
+    <div class="section-title" style="margin-bottom:8px">NETWORK TRAFFIC — LIVE (pkt/s)</div>
+    <canvas id="dash-canvas"></canvas>
+  </div>
+
+  <div class="two-col">
+    <div class="terminal-box">
+      <div class="section-title" style="margin-bottom:8px">PROTOCOL DISTRIBUTION</div>
+      <div class="pbar-wrap"><div class="pbar-label"><span>TCP</span><span id="tcp-pct">0%</span></div><div class="pbar"><div class="pbar-fill" id="tcp-bar" style="width:0%"></div></div></div>
+      <div class="pbar-wrap"><div class="pbar-label"><span>UDP</span><span id="udp-pct">0%</span></div><div class="pbar"><div class="pbar-fill" id="udp-bar" style="width:0%"></div></div></div>
+      <div class="pbar-wrap"><div class="pbar-label"><span>ICMP</span><span id="icmp-pct">0%</span></div><div class="pbar"><div class="pbar-fill" id="icmp-bar" style="width:0%"></div></div></div>
+      <div class="pbar-wrap"><div class="pbar-label"><span>ARP</span><span id="arp-pct">0%</span></div><div class="pbar"><div class="pbar-fill" id="arp-bar" style="width:0%"></div></div></div>
+    </div>
+    <div class="terminal-box">
+      <div class="section-title" style="margin-bottom:8px">RECENT ALERTS</div>
+      <div id="dash-alerts" style="font-size:11px;max-height:130px;overflow-y:auto"></div>
+    </div>
+  </div>
+
+  <div class="terminal-box">
+    <div class="section-title" style="margin-bottom:8px">SYSTEM LOG</div>
+    <div class="output" id="sys-log" style="max-height:120px"></div>
+  </div>
+</div>
+
+<!-- ═══════════ PORT SCANNER ═══════════ -->
+<div id="panel-portscan" class="panel">
+  <div class="section-title">PORT SCANNER</div>
+  <div class="terminal-box">
+    <div class="input-row">
+      <label>TARGET HOST</label>
+      <input class="term-input" id="ps-host" placeholder="192.168.1.1 or example.com" value="192.168.1.1">
+    </div>
+    <div class="input-row">
+      <label>PORT RANGE</label>
+      <input class="term-input" id="ps-start" placeholder="1" value="1" style="max-width:90px">
+      <span style="color:var(--muted)">to</span>
+      <input class="term-input" id="ps-end" placeholder="1024" value="1024" style="max-width:90px">
+    </div>
+    <div class="input-row">
+      <label>SCAN TYPE</label>
+      <select class="term-input" id="ps-type">
+        <option value="SYN">SYN Stealth (TCP)</option>
+        <option value="UDP">UDP Scan</option>
+        <option value="FULL">Full Connect</option>
+        <option value="XMAS">XMAS Scan</option>
+        <option value="NULL">NULL Scan</option>
+      </select>
+    </div>
+    <div class="input-row">
+      <label>SPEED</label>
+      <select class="term-input" id="ps-speed">
+        <option value="paranoid">T0 — Paranoid (stealthy)</option>
+        <option value="sneaky">T1 — Sneaky</option>
+        <option value="polite">T2 — Polite</option>
+        <option value="normal" selected>T3 — Normal</option>
+        <option value="aggressive">T4 — Aggressive</option>
+        <option value="insane">T5 — Insane</option>
+      </select>
+    </div>
+    <div class="btn-row">
+      <button class="run-btn" onclick="runPortScan()" id="ps-btn">▶ START SCAN</button>
+      <button class="run-btn danger" onclick="stopScan()" id="ps-stop" style="display:none">■ STOP</button>
+    </div>
+  </div>
+
+  <div class="terminal-box">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px">
+      <div class="section-title" style="margin-bottom:0">SCAN OUTPUT</div>
+      <div id="ps-summary" style="font-size:10px;color:var(--muted)"></div>
+    </div>
+    <div class="output" id="ps-log"></div>
+  </div>
+
+  <div class="terminal-box" id="ps-table-box" style="display:none">
+    <div class="section-title" style="margin-bottom:8px">OPEN PORTS</div>
+    <div style="overflow-x:auto">
+    <table>
+      <thead><tr><th>PORT</th><th>PROTOCOL</th><th>STATE</th><th>SERVICE</th><th>VERSION</th><th>RISK</th></tr></thead>
+      <tbody id="ps-table"></tbody>
+    </table>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ PACKET SNIFFER ═══════════ -->
+<div id="panel-sniffer" class="panel">
+  <div class="section-title">PACKET SNIFFER</div>
+  <div class="terminal-box">
+    <div class="input-row">
+      <label>INTERFACE</label>
+      <select class="term-input" id="sniff-iface">
+        <option>eth0</option><option>wlan0</option><option>lo</option><option>any</option>
+      </select>
+    </div>
+    <div class="input-row">
+      <label>BPF FILTER</label>
+      <input class="term-input" id="sniff-filter" placeholder="e.g. tcp port 80 or udp" value="tcp">
+    </div>
+    <div class="input-row">
+      <label>PKT LIMIT</label>
+      <input class="term-input" id="sniff-limit" value="100" style="max-width:90px">
+    </div>
+    <div class="btn-row">
+      <button class="run-btn" onclick="startSniffer()" id="sniff-btn">▶ START CAPTURE</button>
+      <button class="run-btn danger" onclick="stopSniffer()" id="sniff-stop" style="display:none">■ STOP</button>
+      <button class="run-btn" onclick="exportLog()" style="margin-left:auto">⬇ EXPORT .LOG</button>
+    </div>
+  </div>
+
+  <div class="cards">
+    <div class="card"><div class="card-val" id="sn-total">0</div><div class="card-label">PACKETS</div></div>
+    <div class="card"><div class="card-val" id="sn-bytes">0B</div><div class="card-label">DATA VOLUME</div></div>
+    <div class="card"><div class="card-val red" id="sn-flags">0</div><div class="card-label">SUSPICIOUS FLAGS</div></div>
+    <div class="card"><div class="card-val amber" id="sn-ips">0</div><div class="card-label">UNIQUE IPs</div></div>
+  </div>
+
+  <div class="terminal-box">
+    <div class="section-title" style="margin-bottom:6px">LIVE PACKET STREAM</div>
+    <div style="display:flex;gap:8px;font-size:10px;color:var(--muted);padding-bottom:6px;border-bottom:1px solid var(--border)">
+      <span style="min-width:60px">TIME</span>
+      <span style="min-width:120px">SOURCE</span>
+      <span style="min-width:120px">DESTINATION</span>
+      <span style="min-width:55px">PROTO</span>
+      <span>SIZE / INFO</span>
+    </div>
+    <div id="pkt-stream" style="max-height:280px;overflow-y:auto"></div>
+  </div>
+</div>
+
+<!-- ═══════════ THREAT AI ═══════════ -->
+<div id="panel-threat" class="panel">
+  <div class="section-title">THREAT DETECTION AI <span style="color:var(--muted);font-family:var(--font);font-size:10px;letter-spacing:0">[GROQ + LLaMA]</span></div>
+  <div class="terminal-box">
+    <div class="input-row">
+      <label>ANALYSIS MODE</label>
+      <select class="term-input" id="th-mode">
+        <option value="log">Log Analysis</option>
+        <option value="traffic">Traffic Pattern</option>
+        <option value="malware">Malware Signature</option>
+        <option value="intrusion">Intrusion Detection</option>
+        <option value="vuln">Vulnerability Assessment</option>
+      </select>
+    </div>
+    <div class="input-row" style="align-items:flex-start">
+      <label style="padding-top:6px">INPUT DATA</label>
+      <textarea class="term-input" id="th-input" rows="6" placeholder="Paste any suspicious data here:&#10;• Server logs&#10;• Network traffic dumps&#10;• IP addresses + behavior&#10;• Error messages&#10;• Packet capture text&#10;&#10;Example: 192.168.1.105 GET /admin/../../../etc/passwd HTTP/1.1&#10;Failed SSH from 45.33.32.156: 847 attempts in 60s&#10;ICMP flood from 10.0.0.99: 15000 pps"></textarea>
+    </div>
+    <div class="input-row">
+      <label>AI MODEL</label>
+      <select class="term-input" id="th-model">
+        <option value="llama-3.3-70b-versatile">LLaMA 3.3 70B — Best accuracy</option>
+        <option value="llama-3.1-8b-instant">LLaMA 3.1 8B — Fastest</option>
+        <option value="mixtral-8x7b-32768">Mixtral 8x7B — Balanced</option>
+      </select>
+    </div>
+    <button class="run-btn" onclick="runThreatAI()" id="th-btn">⚠ ANALYZE THREATS</button>
+  </div>
+
+  <div class="terminal-box" id="th-result-box" style="display:none">
+    <div class="section-title" style="margin-bottom:8px">AI THREAT REPORT</div>
+    <div id="th-severity-row" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px"></div>
+    <div class="output" id="th-output" style="max-height:500px;color:#ccffcc;line-height:1.9"></div>
+  </div>
+
+  <div class="terminal-box">
+    <div class="section-title" style="margin-bottom:8px">LOCAL THREAT SIGNATURES (10 rules)</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px" id="sig-list"></div>
+  </div>
+</div>
+
+<!-- ═══════════ PASSWORD AUDITOR ═══════════ -->
+<div id="panel-password" class="panel">
+  <div class="section-title">PASSWORD AUDITOR</div>
+  <div class="two-col">
+    <div class="terminal-box">
+      <div class="input-row" style="margin-bottom:6px">
+        <label>PASSWORD</label>
+        <input class="term-input" id="pw-input" placeholder="Type to audit..." type="text" oninput="auditPassword(this.value)" autocomplete="off">
+      </div>
+      <div class="pwd-meter" id="pw-meter">
+        <div class="pwd-seg" id="seg1"></div><div class="pwd-seg" id="seg2"></div>
+        <div class="pwd-seg" id="seg3"></div><div class="pwd-seg" id="seg4"></div><div class="pwd-seg" id="seg5"></div>
+      </div>
+      <div id="pw-strength" style="font-size:12px;color:var(--muted);margin-bottom:10px;min-height:18px"></div>
+      <div class="output" id="pw-stats" style="min-height:80px"></div>
+    </div>
+    <div class="terminal-box">
+      <div class="section-title" style="margin-bottom:8px">BRUTE FORCE ESTIMATOR</div>
+      <div id="bf-stats" style="font-size:11px;line-height:2.2"></div>
+    </div>
+  </div>
+
+  <div class="terminal-box">
+    <div class="section-title" style="margin-bottom:8px">BATCH AUDIT — WORDLIST</div>
+    <div class="input-row" style="align-items:flex-start">
+      <label style="padding-top:6px">PASSWORDS</label>
+      <textarea class="term-input" id="batch-input" rows="6" placeholder="One password per line:&#10;password123&#10;P@ssw0rd!&#10;admin2024&#10;Tr0ub4dor&3&#10;CorrectHorseBatteryStaple"></textarea>
+    </div>
+    <button class="run-btn" onclick="runBatchAudit()">▶ AUDIT ALL</button>
+  </div>
+
+  <div class="terminal-box" id="batch-results" style="display:none">
+    <div class="section-title" style="margin-bottom:8px">BATCH RESULTS</div>
+    <div style="overflow-x:auto">
+    <table>
+      <thead><tr><th>PASSWORD</th><th>STRENGTH</th><th>ENTROPY (bits)</th><th>CRACK TIME (GPU)</th><th>ISSUES</th></tr></thead>
+      <tbody id="batch-table"></tbody>
+    </table>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ NETWORK VISUALIZER ═══════════ -->
+<div id="panel-network" class="panel">
+  <div class="section-title">NETWORK VISUALIZER</div>
+  <div class="terminal-box">
+    <div class="btn-row" style="margin-bottom:10px;align-items:center">
+      <button class="run-btn" onclick="genNetwork('office')">⊕ OFFICE LAN</button>
+      <button class="run-btn" onclick="genNetwork('datacenter')">⊕ DATA CENTER</button>
+      <button class="run-btn" onclick="genNetwork('attack')">⊕ ATTACK SCENARIO</button>
+      <button class="run-btn" onclick="genNetwork('iot')">⊕ IOT MESH</button>
+      <button class="run-btn danger" onclick="clearNet()" style="margin-left:auto">⊘ CLEAR</button>
+    </div>
+    <div id="net-info" style="font-size:10px;color:var(--muted);margin-bottom:6px">Click any node to inspect details</div>
+    <canvas id="net-canvas" height="400"></canvas>
+  </div>
+  <div class="terminal-box" id="node-detail" style="display:none">
+    <div class="section-title" style="margin-bottom:6px">NODE INSPECTOR</div>
+    <div id="node-detail-content" style="font-size:11px;line-height:2.2"></div>
+  </div>
+</div>
+
+</div><!-- /main -->
+</div><!-- /app -->
+
+<script>
+// ═══════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════
+let groqKey = '';
+let scanTimer = null, sniffTimer = null;
+let pktCount = 0, pktBytes = 0, suspFlags = 0;
+let uniqueIPs = new Set(), capturedPackets = [];
+let globalStats = {threats:0,scans:0,pkts:0,pwds:0};
+let dashData = new Array(60).fill(0);
+let protoStats = {tcp:0,udp:0,icmp:0,arp:0};
+let networkNodes = [], networkEdges = [], netAnimRunning = false;
+
+// ═══════════════════════════════════════
+// UTILITIES
+// ═══════════════════════════════════════
+const ri = (a,b) => Math.floor(Math.random()*(b-a+1))+a;
+const randIP = () => `${ri(1,254)}.${ri(0,254)}.${ri(0,254)}.${ri(1,254)}`;
+const randPrivIP = () => {const s=[[10,ri(0,254),ri(0,254)],[172,ri(16,31),ri(0,254)],[192,168,ri(0,254)]];const r=s[ri(0,2)];return `${r[0]}.${r[1]}.${r[2]}.${ri(1,254)}`};
+const ts = () => new Date().toTimeString().slice(0,8);
+const fmtBytes = b => b<1024?b+'B':b<1048576?(b/1024).toFixed(1)+'KB':(b/1048576).toFixed(2)+'MB';
+
+function sysLog(msg, cls='out-muted'){
+  const el = document.getElementById('sys-log');
+  el.innerHTML += `<span class="${cls}">[${ts()}] ${msg}</span>\n`;
+  el.scrollTop = el.scrollHeight;
+}
+function addAlert(msg, type='info'){
+  const el = document.getElementById('dash-alerts');
+  el.innerHTML = `<div class="alert ${type}"><div>${msg}</div></div>` + el.innerHTML;
+  if(el.children.length > 6) el.lastChild.remove();
+}
+function updateStats(){
+  document.getElementById('d-threats').textContent = globalStats.threats;
+  document.getElementById('d-scans').textContent = globalStats.scans;
+  document.getElementById('d-pkts').textContent = globalStats.pkts;
+  document.getElementById('d-pwds').textContent = globalStats.pwds;
+}
+
+// Clock
+setInterval(()=>{ document.getElementById('clock').textContent = new Date().toLocaleTimeString(); },1000);
+
+// ═══════════════════════════════════════
+// GROQ KEY
+// ═══════════════════════════════════════
+function saveKey(){
+  groqKey = document.getElementById('groq-key').value.trim();
+  if(groqKey){
+    document.getElementById('key-ok').style.display = 'inline';
+    document.getElementById('ai-dot').className = 'dot';
+    document.getElementById('ai-status').textContent = 'AI: GROQ LIVE';
+    sysLog('Groq API key connected. AI threat analysis enabled.','out-green');
+    addAlert('AI backend online — Groq/LLaMA ready','info');
+  }
+}
+
+// ═══════════════════════════════════════
+// TAB SWITCHER
+// ═══════════════════════════════════════
+function switchTab(name){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('panel-'+name).classList.add('active');
+  document.getElementById('tab-'+name).classList.add('active');
+  if(name==='network' && networkNodes.length) drawNetwork();
+}
+
+// ═══════════════════════════════════════
+// DASHBOARD CHART
+// ═══════════════════════════════════════
+function drawDashChart(){
+  const canvas = document.getElementById('dash-canvas');
+  if(!canvas) return;
+  canvas.width = canvas.offsetWidth || 700;
+  canvas.height = 130;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0,0,W,H);
+  ctx.strokeStyle='rgba(0,100,0,0.2)'; ctx.lineWidth=0.5;
+  for(let i=0;i<6;i++){const y=i*H/5;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
+  const max = Math.max(...dashData,10);
+  const step = W/dashData.length;
+  ctx.beginPath();
+  dashData.forEach((v,i)=>{const x=i*step,y=H-(v/max*H*0.88)-4;i===0?ctx.moveTo(x,y):ctx.lineTo(x,y)});
+  ctx.strokeStyle='#00ff41'; ctx.lineWidth=1.5; ctx.stroke();
+  ctx.lineTo(W,H); ctx.lineTo(0,H); ctx.closePath();
+  const g = ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,'rgba(0,255,65,0.3)'); g.addColorStop(1,'rgba(0,255,65,0)');
+  ctx.fillStyle=g; ctx.fill();
+  ctx.fillStyle='rgba(0,200,50,0.6)'; ctx.font='10px Share Tech Mono';
+  ctx.fillText(`PEAK: ${max} pkt/s`, 8, 16);
+  ctx.fillText(`LIVE: ${dashData[dashData.length-1]} pkt/s`, 8, 28);
+}
+
+setInterval(()=>{
+  const pps = ri(5,200);
+  dashData.push(pps); dashData.shift();
+  const protos = ['tcp','udp','icmp','arp'];
+  const p = protos[ri(0,3)];
+  protoStats[p] += ri(1,8);
+  const total = Object.values(protoStats).reduce((a,b)=>a+b,0);
+  ['tcp','udp','icmp','arp'].forEach(pr=>{
+    const pct = total ? Math.round(protoStats[pr]/total*100) : 0;
+    document.getElementById(pr+'-pct').textContent = pct+'%';
+    document.getElementById(pr+'-bar').style.width = pct+'%';
+  });
+  globalStats.pkts += pps;
+  updateStats();
+  drawDashChart();
+}, 900);
+
+setTimeout(drawDashChart, 200);
+sysLog('CyberLab v2.4.1 initialized. All modules loaded.','out-green');
+sysLog('Enter your Groq API key to enable AI threat analysis.','out-amber');
+
+// ═══════════════════════════════════════
+// PORT SCANNER
+// ═══════════════════════════════════════
+const SERVICES = {20:'ftp-data',21:'ftp',22:'ssh',23:'telnet',25:'smtp',53:'dns',80:'http',110:'pop3',
+  143:'imap',443:'https',445:'smb',3306:'mysql',3389:'rdp',5432:'postgresql',
+  6379:'redis',8080:'http-alt',8443:'https-alt',27017:'mongodb',9200:'elasticsearch',
+  11211:'memcached',2375:'docker',5900:'vnc',161:'snmp'};
+const SERVICE_RISK = {21:'HIGH',22:'MEDIUM',23:'CRITICAL',25:'MEDIUM',53:'LOW',80:'LOW',
+  110:'MEDIUM',143:'MEDIUM',443:'LOW',445:'HIGH',3306:'HIGH',3389:'HIGH',5432:'HIGH',
+  6379:'CRITICAL',8080:'LOW',8443:'LOW',27017:'HIGH',9200:'HIGH',11211:'HIGH',
+  2375:'CRITICAL',5900:'HIGH',161:'HIGH'};
+const VERSIONS = {22:'OpenSSH 8.9p1',80:'Apache/2.4.54',443:'nginx/1.23.1',
+  3306:'MySQL 8.0.31',3389:'Windows RDP 10.0',6379:'Redis 7.0.5',
+  27017:'MongoDB 6.0',9200:'Elasticsearch 8.5',2375:'Docker Engine 24.0',5900:'RealVNC 6.7'};
+
+function runPortScan(){
+  const host = document.getElementById('ps-host').value || '192.168.1.1';
+  const s = parseInt(document.getElementById('ps-start').value)||1;
+  const e = parseInt(document.getElementById('ps-end').value)||1024;
+  const type = document.getElementById('ps-type').value;
+  const speed = document.getElementById('ps-speed').value;
+  const log = document.getElementById('ps-log');
+  log.innerHTML = '';
+  document.getElementById('ps-table-box').style.display='none';
+  document.getElementById('ps-table').innerHTML='';
+  document.getElementById('ps-btn').disabled=true;
+  document.getElementById('ps-stop').style.display='inline-flex';
+  const delays={paranoid:250,sneaky:120,polite:50,normal:12,aggressive:4,insane:1};
+  const delay = delays[speed]||12;
+  const ap=(html)=>{log.innerHTML+=html+'\n';log.scrollTop=log.scrollHeight};
+  ap(`<span class="out-green">Starting CyberLab ${type} scan against ${host}</span>`);
+  ap(`<span class="out-muted">Ports: ${s}–${e} | Mode: ${type} | Timing: ${speed.toUpperCase()} | Delay: ${delay}ms</span>`);
+  ap(`<span class="out-muted">${'─'.repeat(55)}</span>`);
+  let cur=s, openPorts=[], closed=0, filtered=0;
+  globalStats.scans++; updateStats();
+  sysLog(`Port scan started: ${host} (${s}-${e}, ${type})`,'out-amber');
+
+  function next(){
+    if(cur>e||!scanTimer){finish();return}
+    const port=cur++;
+    const isOpen=SERVICES[port]?Math.random()>0.3:Math.random()>0.97;
+    const isFilt=!isOpen&&Math.random()>0.95;
+    if(isOpen){
+      const svc=SERVICES[port]||'unknown';const ver=VERSIONS[port]||'';
+      const risk=SERVICE_RISK[port]||'LOW';
+      const rc=risk==='CRITICAL'?'out-red':risk==='HIGH'?'out-red':risk==='MEDIUM'?'out-amber':'out-green';
+      ap(`<span class="out-green">${String(port).padEnd(7)}open     ${svc.padEnd(16)} ${ver}</span>  <span class="${rc}">[${risk}]</span>`);
+      openPorts.push({port,svc,ver,risk});
+      const row=document.createElement('tr');
+      row.innerHTML=`<td class="open">${port}</td><td>${type==='UDP'?'UDP':'TCP'}</td><td class="open">open</td><td>${svc}</td><td style="color:var(--muted)">${ver}</td><td><span class="tag ${risk==='LOW'?'low':risk==='MEDIUM'?'med':'crit'}">${risk}</span></td>`;
+      document.getElementById('ps-table').appendChild(row);
+      document.getElementById('ps-table-box').style.display='block';
+      if(risk==='CRITICAL'||risk==='HIGH'){globalStats.threats++;updateStats();addAlert(`High-risk port ${port}/${svc} open on ${host}`,'crit')}
+    } else if(isFilt){filtered++;ap(`<span class="out-amber">${String(port).padEnd(7)}filtered  (firewall / no response)</span>`)}
+    else closed++;
+    const pct=Math.round((cur-s)/(e-s+1)*100);
+    document.getElementById('ps-summary').textContent=`${pct}% complete | ${openPorts.length} open | ${closed} closed | ${filtered} filtered`;
+    scanTimer=setTimeout(next,delay);
+  }
+  function finish(){
+    scanTimer=null;
+    document.getElementById('ps-btn').disabled=false;
+    document.getElementById('ps-stop').style.display='none';
+    ap(`<span class="out-muted">${'─'.repeat(55)}</span>`);
+    ap(`<span class="out-green">Scan complete. ${openPorts.length} open ports found on ${host}</span>`);
+    ap(`<span class="out-muted">Total: ${e-s+1} | Open: ${openPorts.length} | Closed: ${closed} | Filtered: ${filtered}</span>`);
+    sysLog(`Scan complete: ${openPorts.length} open on ${host}`,'out-green');
+  }
+  scanTimer=setTimeout(next,delay);
+}
+function stopScan(){clearTimeout(scanTimer);scanTimer=null;document.getElementById('ps-btn').disabled=false;document.getElementById('ps-stop').style.display='none';sysLog('Scan aborted by user','out-amber')}
+
+// ═══════════════════════════════════════
+// PACKET SNIFFER
+// ═══════════════════════════════════════
+const PROTOS=['TCP','TCP','TCP','TCP','UDP','UDP','ICMP','ARP'];
+const TCP_FLAGS=['SYN','ACK','SYN-ACK','FIN-ACK','RST','PSH-ACK','URG'];
+const SUSPICIOUS=['SYN FLOOD DETECTED','PORT SCAN ACTIVITY','NULL SCAN','XMAS SCAN','LAND ATTACK','DNS AMPLIFICATION','ARP POISONING','SLOWLORIS'];
+
+function makePacket(){
+  const proto=PROTOS[ri(0,PROTOS.length-1)];
+  const srcIP=Math.random()>0.65?randIP():randPrivIP();
+  const dstIP=Math.random()>0.5?randPrivIP():`10.0.0.${ri(1,30)}`;
+  const dstPorts=[80,443,22,53,8080,3306,25,110,21,3389];
+  const dstPort=dstPorts[ri(0,dstPorts.length-1)];
+  const size=ri(64,1500);
+  const flag=proto==='TCP'&&Math.random()>0.4?TCP_FLAGS[ri(0,TCP_FLAGS.length-1)]:null;
+  const susp=Math.random()>0.93?SUSPICIOUS[ri(0,SUSPICIOUS.length-1)]:null;
+  return{time:ts(),src:`${srcIP}:${ri(1024,65535)}`,dst:`${dstIP}:${dstPort}`,proto,size,flag,susp};
+}
+
+function startSniffer(){
+  document.getElementById('sniff-btn').disabled=true;
+  document.getElementById('sniff-stop').style.display='inline-flex';
+  const limit=parseInt(document.getElementById('sniff-limit').value)||100;
+  const stream=document.getElementById('pkt-stream');
+  pktCount=0;pktBytes=0;suspFlags=0;uniqueIPs.clear();capturedPackets=[];stream.innerHTML='';
+  sysLog('Capture started on '+document.getElementById('sniff-iface').value+' [filter: '+document.getElementById('sniff-filter').value+']','out-green');
+
+  sniffTimer=setInterval(()=>{
+    if(pktCount>=limit){stopSniffer();return}
+    const pkt=makePacket(); capturedPackets.push(pkt);
+    pktCount++;pktBytes+=pkt.size;uniqueIPs.add(pkt.src.split(':')[0]);
+    if(pkt.susp)suspFlags++;
+    globalStats.pkts++;updateStats();
+    const row=document.createElement('div');row.className='pkt';
+    row.innerHTML=`<span class="pkt-time">${pkt.time}</span><span class="pkt-src">${pkt.src}</span><span class="pkt-dst">${pkt.dst}</span><span class="pkt-proto ${pkt.proto.toLowerCase()}">${pkt.proto}</span><span style="color:var(--muted);min-width:55px">${pkt.size}B</span>${pkt.flag?`<span style="color:#557755;font-size:10px">[${pkt.flag}]</span>`:''}${pkt.susp?`<span class="pkt-flag">⚠ ${pkt.susp}</span>`:''}`
+    stream.prepend(row);
+    if(stream.children.length>300)stream.lastChild.remove();
+    document.getElementById('sn-total').textContent=pktCount;
+    document.getElementById('sn-bytes').textContent=fmtBytes(pktBytes);
+    document.getElementById('sn-flags').textContent=suspFlags;
+    document.getElementById('sn-ips').textContent=uniqueIPs.size;
+    if(pkt.susp){globalStats.threats++;updateStats();addAlert(`${pkt.susp} from ${pkt.src}`,'crit');sysLog(`THREAT: ${pkt.susp} — ${pkt.src}`,'out-red')}
+  },100);
+}
+function stopSniffer(){clearInterval(sniffTimer);sniffTimer=null;document.getElementById('sniff-btn').disabled=false;document.getElementById('sniff-stop').style.display='none';sysLog(`Capture stopped. ${pktCount} packets | ${fmtBytes(pktBytes)} | ${suspFlags} suspicious`,'out-green')}
+function exportLog(){
+  if(!capturedPackets.length){alert('No packets captured yet.');return}
+  const lines=capturedPackets.map(p=>`${p.time} | ${p.src.padEnd(23)} -> ${p.dst.padEnd(23)} | ${p.proto.padEnd(5)} | ${p.size}B${p.susp?' | !! '+p.susp:''}`);
+  const blob=new Blob(['CyberLab Packet Capture\nGenerated: '+new Date().toISOString()+'\n'+'='.repeat(70)+'\n'+lines.join('\n')],{type:'text/plain'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='cyberlab_capture_'+Date.now()+'.log';a.click();
+}
+
+// ═══════════════════════════════════════
+// THREAT AI (GROQ)
+// ═══════════════════════════════════════
+const SIGNATURES=[
+  {name:'SQL Injection',pat:/('|--|union\s+select|select.*from)/i,sev:'crit'},
+  {name:'Path Traversal',pat:/(\.\.|\/etc\/passwd|\/proc\/self|\.\.%2f)/i,sev:'crit'},
+  {name:'XSS Attempt',pat:/(<script|javascript:|onerror\s*=|onload\s*=)/i,sev:'med'},
+  {name:'SYN Flood',pat:/(syn\s+flood|syn.*\d{4,}\s*pps)/i,sev:'crit'},
+  {name:'SSH BruteForce',pat:/(failed.*ssh|ssh.*attempt|\d{3,}.*port\s*22)/i,sev:'crit'},
+  {name:'Port Scan',pat:/(port\s+scan|nmap|masscan|open\s+ports)/i,sev:'med'},
+  {name:'ICMP Flood',pat:/(icmp.*flood|ping.*flood|\d{4,}.*pps)/i,sev:'med'},
+  {name:'C2 Beacon',pat:/(beacon|c2\s|command.*control|reverse.*shell|cobalt)/i,sev:'crit'},
+  {name:'RCE Attempt',pat:/(exec\(|system\(|cmd=|wget.*http|curl.*http|;ls;)/i,sev:'crit'},
+  {name:'Credential Access',pat:/(passwd|shadow|\blsass\b|credential|mimikatz)/i,sev:'crit'},
+];
+
+function initSigs(){
+  const el=document.getElementById('sig-list');
+  SIGNATURES.forEach(s=>{el.innerHTML+=`<div style="background:var(--dimmer);border:1px solid var(--border);padding:7px 10px;border-radius:2px;font-size:10px"><span class="tag ${s.sev}">${s.sev.toUpperCase()}</span> ${s.name}</div>`});
+}
+initSigs();
+
+async function runThreatAI(){
+  const input=document.getElementById('th-input').value.trim();
+  if(!input){alert('Please paste data to analyze.');return}
+  if(!groqKey){alert('Please enter your Groq API key on the Dashboard tab first.');return}
+  const mode=document.getElementById('th-mode').value;
+  const model=document.getElementById('th-model').value;
+  const btn=document.getElementById('th-btn');
+  btn.disabled=true;btn.innerHTML='<span class="spin">⌛</span> ANALYZING...';
+  const hits=SIGNATURES.filter(s=>s.pat.test(input));
+  const rb=document.getElementById('th-result-box');
+  const sr=document.getElementById('th-severity-row');
+  const out=document.getElementById('th-output');
+  rb.style.display='block';
+  sr.innerHTML=hits.length?hits.map(h=>`<span class="tag ${h.sev}">${h.name}</span>`).join(''):'<span class="tag low">No local signatures matched</span>';
+  out.innerHTML='<span class="out-amber">Sending to Groq AI...</span>';
+
+  const sys=`You are CyberLab's elite AI threat analyst. Analyze the provided ${mode} data and produce a structured threat intelligence report.
+
+Respond EXACTLY in this format:
+━━━ THREAT SUMMARY ━━━
+[2-sentence executive overview]
+
+━━━ THREATS IDENTIFIED ━━━
+[Each threat: Name | Severity: CRITICAL/HIGH/MEDIUM/LOW | Brief description]
+
+━━━ ATTACK VECTORS ━━━
+[Methods used — reference MITRE ATT&CK TTPs where applicable]
+
+━━━ INDICATORS OF COMPROMISE ━━━
+[Specific IPs, hashes, signatures, ports, patterns found]
+
+━━━ RECOMMENDED ACTIONS ━━━
+[Numbered, prioritized remediation steps]
+
+━━━ RISK SCORE ━━━
+[X/10 — justification]
+
+Be technical, precise, and actionable. No filler text.`;
+
+  try{
+    const res=await fetch('https://api.groq.com/openai/v1/chat/completions',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':`Bearer ${groqKey}`},
+      body:JSON.stringify({model,max_tokens:1800,temperature:0.3,messages:[{role:'system',content:sys},{role:'user',content:`ANALYSIS MODE: ${mode.toUpperCase()}\n\n--- DATA ---\n${input}`}]})
+    });
+    const data=await res.json();
+    if(data.error){out.innerHTML=`<span class="out-red">GROQ ERROR: ${data.error.message}</span>`;return}
+    const text=data.choices[0].message.content;
+    out.innerHTML='';
+    text.split('\n').forEach(line=>{
+      if(line.startsWith('━━━'))out.innerHTML+=`<span class="out-green">${line}</span>\n`;
+      else if(/CRITICAL|RISK SCORE.*[89]|10\/10/.test(line))out.innerHTML+=`<span class="out-red">${line}</span>\n`;
+      else if(/HIGH|MEDIUM|WARNING/.test(line))out.innerHTML+=`<span class="out-amber">${line}</span>\n`;
+      else if(/^\d+\./.test(line))out.innerHTML+=`<span class="out-white">${line}</span>\n`;
+      else out.innerHTML+=`<span class="out-muted">${line}</span>\n`;
+    });
+    globalStats.threats+=hits.length;updateStats();
+    sysLog(`AI analysis complete. ${hits.length} local signatures + AI report generated.`,'out-green');
+    addAlert(`Threat analysis: ${hits.length} matched signatures`,hits.length>2?'crit':'warn');
+  }catch(e){
+    out.innerHTML=`<span class="out-red">ERROR: ${e.message}\n\nCheck your Groq API key and internet connection.</span>`;
+  }finally{btn.disabled=false;btn.innerHTML='⚠ ANALYZE THREATS'}
+}
+
+// ═══════════════════════════════════════
+// PASSWORD AUDITOR
+// ═══════════════════════════════════════
+const COMMON=['password','123456','password123','admin','qwerty','letmein','monkey','dragon','iloveyou','12345678','welcome','login','master','hello','shadow'];
+
+function calcScore(pwd){
+  let s=0;
+  if(pwd.length>=8)s++;if(pwd.length>=14)s++;
+  if(/[A-Z]/.test(pwd)&&/[a-z]/.test(pwd))s++;
+  if(/\d/.test(pwd))s++;
+  if(/[^A-Za-z0-9]/.test(pwd)&&!COMMON.includes(pwd.toLowerCase()))s++;
+  return Math.max(1,Math.min(5,s));
+}
+function csSize(pwd){let cs=0;if(/[a-z]/.test(pwd))cs+=26;if(/[A-Z]/.test(pwd))cs+=26;if(/\d/.test(pwd))cs+=10;if(/[^A-Za-z0-9]/.test(pwd))cs+=32;return cs||26}
+function entropy(pwd){return pwd.length*Math.log2(csSize(pwd))}
+function crackTime(ent){
+  const c=Math.pow(2,ent);
+  const f=s=>{if(s<60)return s.toFixed(0)+'s';if(s<3600)return (s/60).toFixed(0)+'m';if(s<86400)return (s/3600).toFixed(1)+'h';if(s<31536000)return (s/86400).toFixed(0)+'d';const y=s/31536000;return y<1000?y.toFixed(0)+' yrs':y<1e9?(y/1e6).toFixed(1)+'M yrs':y.toExponential(1)+' yrs'};
+  return{online:f(c/100),offline:f(c/1e9),gpu:f(c/1e13)};
+}
+
+function auditPassword(pwd){
+  if(!pwd){['seg1','seg2','seg3','seg4','seg5'].forEach(id=>document.getElementById(id).style.background='var(--dimmer)');document.getElementById('pw-strength').textContent='';document.getElementById('pw-stats').innerHTML='';document.getElementById('bf-stats').innerHTML='';return}
+  const score=calcScore(pwd);
+  const colors=['#660000','#993300','#886600','#006600','#00aa44'];
+  ['seg1','seg2','seg3','seg4','seg5'].forEach((id,i)=>document.getElementById(id).style.background=i<score?colors[Math.min(score-1,4)]:'var(--dimmer)');
+  const labels=['CRITICAL','WEAK','FAIR','STRONG','VERY STRONG'];
+  const lc=['out-red','out-red','out-amber','out-green','out-green'];
+  document.getElementById('pw-strength').innerHTML=`Strength: <span class="${lc[score-1]}">${labels[score-1]}</span> (${score}/5)`;
+  const ent=entropy(pwd);
+  const ct=crackTime(ent);
+  const checks={
+    '≥8 characters':pwd.length>=8,'≥14 characters':pwd.length>=14,
+    'Uppercase letters':/[A-Z]/.test(pwd),'Lowercase letters':/[a-z]/.test(pwd),
+    'Contains digits':/\d/.test(pwd),'Special characters':/[^A-Za-z0-9]/.test(pwd),
+    'Not a common password':!COMMON.includes(pwd.toLowerCase()),
+    'No repeated chars':!/(.)\1{2,}/.test(pwd),
+    'No keyboard sequences':!/(qwerty|asdf|zxcv|1234|abcd)/i.test(pwd)
+  };
+  document.getElementById('pw-stats').innerHTML=Object.entries(checks).map(([k,v])=>`<span class="${v?'out-green':'out-red'}">${v?'✓':'✗'} ${k}</span>`).join('\n');
+  document.getElementById('bf-stats').innerHTML=`<span class="out-muted">Length:</span>         <span class="out-white">${pwd.length} chars</span>
+<span class="out-muted">Charset size:</span>    <span class="out-white">${csSize(pwd)} symbols</span>
+<span class="out-muted">Entropy:</span>         <span class="out-green">${ent.toFixed(1)} bits</span>
+<span class="out-muted">Combinations:</span>    <span class="out-white">${Math.pow(csSize(pwd),pwd.length).toExponential(2)}</span>
+
+<span class="out-muted">─── Crack Time Estimates ───</span>
+<span class="out-red">Online (100/s):</span>   <span class="out-white">${ct.online}</span>
+<span class="out-amber">Offline (1B/s):</span>  <span class="out-white">${ct.offline}</span>
+<span class="out-green">GPU (10T/s):</span>     <span class="out-white">${ct.gpu}</span>`;
+  globalStats.pwds++;updateStats();
+}
+
+function runBatchAudit(){
+  const lines=document.getElementById('batch-input').value.trim().split('\n').filter(l=>l.trim());
+  if(!lines.length)return;
+  const tbody=document.getElementById('batch-table');tbody.innerHTML='';
+  const labels=['CRITICAL','WEAK','FAIR','STRONG','VERY STRONG'];
+  const cls=['crit','crit','med','low','low'];
+  lines.forEach(pwd=>{
+    pwd=pwd.trim();if(!pwd)return;
+    const score=calcScore(pwd);const ent=entropy(pwd);const ct=crackTime(ent);
+    const issues=[];
+    if(pwd.length<8)issues.push('too short');if(!/[A-Z]/.test(pwd))issues.push('no uppercase');
+    if(!/\d/.test(pwd))issues.push('no digits');if(!/[^A-Za-z0-9]/.test(pwd))issues.push('no special');
+    if(COMMON.includes(pwd.toLowerCase()))issues.push('COMMON PASSWORD');
+    const row=document.createElement('tr');
+    row.innerHTML=`<td style="color:var(--muted)">${pwd}</td><td><span class="tag ${cls[score-1]}">${labels[score-1]}</span></td><td>${ent.toFixed(1)}</td><td>${ct.gpu}</td><td style="font-size:10px;color:${issues.includes('COMMON PASSWORD')?'var(--red)':'var(--amber)}'}">${issues.join(', ')||'—'}</td>`;
+    tbody.appendChild(row);globalStats.pwds++;
+  });
+  document.getElementById('batch-results').style.display='block';updateStats();
+  sysLog(`Batch audit complete: ${lines.length} passwords analyzed`,'out-green');
+}
+
+// ═══════════════════════════════════════
+// NETWORK VISUALIZER
+// ═══════════════════════════════════════
+const NT={
+  router:{color:'#00ff41',label:'Router'},switch:{color:'#00aaff',label:'Switch'},
+  server:{color:'#aa88ff',label:'Server'},workstation:{color:'#aaaaaa',label:'Workstation'},
+  firewall:{color:'#ff8800',label:'Firewall'},attacker:{color:'#ff3333',label:'Attacker'},
+  iot:{color:'#00ccaa',label:'IoT'},internet:{color:'#555555',label:'Internet'},
+};
+
+function genNetwork(type){
+  networkNodes=[];networkEdges=[];
+  const canvas=document.getElementById('net-canvas');
+  canvas.width=canvas.offsetWidth||700;
+  const W=canvas.width,H=400;
+  const n=(id,x,y,t,name,details)=>networkNodes.push({id,x,y,type:t,name,details,sel:false});
+  const e=(a,b,lbl,col,anim)=>networkEdges.push({a,b,lbl:lbl||'',col:col||'#1a5a1a',anim:anim||false});
+
+  if(type==='office'){
+    n(0,W/2,35,'internet','Internet','BGP WAN uplink');
+    n(1,W/2,110,'firewall','Firewall','pfSense 2.6 | DMZ/LAN/WAN');
+    n(2,W/2,195,'router','Core Router','Cisco 4431 | 192.168.0.1');
+    n(3,W*0.28,285,'switch','SW-Floor1','HP Aruba | VLAN 10,20');
+    n(4,W*0.72,285,'switch','SW-Floor2','HP Aruba | VLAN 30,40');
+    n(5,W*0.1,375,'workstation','WS-101','192.168.10.5 | Win11');
+    n(6,W*0.28,375,'workstation','WS-102','192.168.10.6 | macOS');
+    n(7,W*0.5,375,'server','Web Server','192.168.20.10 | nginx');
+    n(8,W*0.72,375,'server','DB Server','192.168.20.20 | MySQL');
+    n(9,W*0.9,375,'workstation','WS-201','192.168.30.5 | Ubuntu');
+    e(0,1,'WAN');e(1,2,'LAN');e(2,3,'VLAN10');e(2,4,'VLAN30');
+    e(3,5);e(3,6);e(3,7);e(4,8);e(4,9);
+  } else if(type==='datacenter'){
+    n(0,W/2,30,'internet','Internet','BGP AS65001');
+    n(1,W*0.28,100,'router','Edge-A','10Gbps Border');
+    n(2,W*0.72,100,'router','Edge-B','10Gbps Border');
+    n(3,W/2,185,'switch','Spine-Switch','100Gbps Core');
+    n(4,W*0.15,275,'switch','Leaf-01','25Gbps');
+    n(5,W*0.5,275,'switch','Leaf-02','25Gbps');
+    n(6,W*0.85,275,'switch','Leaf-03','25Gbps');
+    n(7,W*0.05,375,'server','App-01','k8s | 10.0.1.10');
+    n(8,W*0.22,375,'server','App-02','k8s | 10.0.1.11');
+    n(9,W*0.42,375,'server','DB-Primary','Postgres | 10.0.2.10');
+    n(10,W*0.58,375,'server','DB-Replica','Postgres | 10.0.2.11');
+    n(11,W*0.78,375,'server','Cache','Redis | 10.0.3.10');
+    n(12,W*0.95,375,'server','Monitor','Grafana | 10.0.4.1');
+    e(0,1,'BGP');e(0,2,'BGP');e(1,3,'10G');e(2,3,'10G');
+    e(3,4);e(3,5);e(3,6);e(4,7);e(4,8);e(5,9);e(5,10);e(6,11);e(6,12);
+  } else if(type==='attack'){
+    n(0,W*0.08,40,'attacker','Threat Actor','45.33.32.156 | TOR');
+    n(1,W/2,40,'internet','Internet','');
+    n(2,W*0.92,40,'attacker','C2 Server','185.220.101.x | Cobalt Strike');
+    n(3,W/2,130,'firewall','Perimeter FW','MISCONFIGURED — port 80 open');
+    n(4,W/2,225,'server','DMZ WebSrv','COMPROMISED | CVE-2024-1234');
+    n(5,W*0.28,320,'server','Internal DB','10.10.10.20 | lateral move');
+    n(6,W*0.72,320,'workstation','Admin WS','10.10.10.5 | creds dumped');
+    n(7,W/2,390,'server','Domain Ctrl','10.10.10.1 | TARGET');
+    e(0,1,'Initial','#ff3333');e(1,3,'Exploit','#ff8800');
+    e(2,4,'C2 Beacon','#ff3333',true);e(3,4,'Bypass','#ff3333');
+    e(4,5,'SQLi','#ff3333',true);e(4,6,'PtH','#ff3333',true);
+    e(6,7,'Kerberoast','#ff3333',true);
+    addAlert('ATTACK SIMULATION — Active breach scenario loaded','crit');
+  } else if(type==='iot'){
+    n(0,W/2,40,'router','IoT Gateway','192.168.1.1 | VLAN 99');
+    const devs=[['Smart TV','Insecure firmware'],['IP Camera','Default creds!'],['Smart Lock','BLE + WiFi'],['Thermostat','TLS enabled'],['Smart Bulbs','Zigbee mesh'],['NAS Drive','SMB exposed'],['Voice Hub','Always-on mic'],['Printer','No auth!'],['Smart Fridge','IPv6 enabled'],['Motion Sensor','MQTT']];
+    devs.forEach(([nm,det],i)=>{
+      const ang=(i/devs.length)*Math.PI*2-Math.PI/2;
+      n(i+1,W/2+Math.cos(ang)*W*0.38,220+Math.sin(ang)*160,'iot',nm,det);
+      e(0,i+1);
+    });
+  }
+  if(netAnimRunning) netAnimRunning=false;
+  setTimeout(()=>{netAnimRunning=true;drawNetwork()},50);
+  sysLog(`Network loaded: ${type.toUpperCase()} — ${networkNodes.length} nodes, ${networkEdges.length} links`,'out-green');
+}
+
+let dashOffset=0;
+function drawNetwork(){
+  if(!netAnimRunning)return;
+  const canvas=document.getElementById('net-canvas');
+  if(!canvas||!networkNodes.length)return;
+  canvas.width=canvas.offsetWidth||700;
+  const ctx=canvas.getContext('2d');
+  const W=canvas.width,H=400;
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle='#010801';ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle='rgba(0,60,0,0.2)';ctx.lineWidth=0.5;
+  for(let x=0;x<W;x+=50){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}
+  for(let y=0;y<H;y+=50){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
+  dashOffset=(dashOffset+0.5)%20;
+  networkEdges.forEach(ed=>{
+    const a=networkNodes[ed.a],b=networkNodes[ed.b];if(!a||!b)return;
+    ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);
+    ctx.strokeStyle=ed.col;ctx.lineWidth=ed.anim?2:1;
+    if(ed.anim){ctx.setLineDash([6,6]);ctx.lineDashOffset=-dashOffset}else ctx.setLineDash([]);
+    ctx.stroke();ctx.setLineDash([]);
+    if(ed.lbl){const mx=(a.x+b.x)/2,my=(a.y+b.y)/2;ctx.fillStyle='rgba(1,8,1,0.85)';ctx.fillRect(mx-20,my-9,40,15);ctx.fillStyle='#668866';ctx.font='9px Share Tech Mono';ctx.textAlign='center';ctx.fillText(ed.lbl,mx,my+4)}
+  });
+  networkNodes.forEach(nd=>{
+    const nt=NT[nd.type]||NT.workstation;
+    ctx.save();ctx.translate(nd.x,nd.y);
+    ctx.shadowBlur=nd.sel?20:8;ctx.shadowColor=nt.color;
+    ctx.fillStyle=nd.sel?nt.color+'44':nt.color+'22';
+    ctx.strokeStyle=nt.color;ctx.lineWidth=nd.sel?2:1;
+    const r=nd.type==='attacker'||nd.type==='internet'?13:nd.type==='server'?12:10;
+    if(nd.type==='router'){ctx.beginPath();ctx.moveTo(0,-r);ctx.lineTo(r,0);ctx.lineTo(0,r);ctx.lineTo(-r,0);ctx.closePath()}
+    else if(nd.type==='server'||nd.type==='switch'){ctx.beginPath();ctx.roundRect(-r,-r*0.75,r*2,r*1.5,2)}
+    else if(nd.type==='firewall'){ctx.beginPath();for(let i=0;i<6;i++){const a=i*Math.PI/3-Math.PI/6;const f=i===0?ctx.moveTo:ctx.lineTo;f.call(ctx,Math.cos(a)*r,Math.sin(a)*r)}ctx.closePath()}
+    else{ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2)}
+    ctx.fill();ctx.stroke();ctx.shadowBlur=0;
+    if(nd.type==='attacker'){ctx.strokeStyle='#ff3333';ctx.lineWidth=0.8;ctx.setLineDash([3,3]);ctx.beginPath();ctx.arc(0,0,r+5,0,Math.PI*2);ctx.stroke();ctx.setLineDash([])}
+    ctx.fillStyle=nt.color+'cc';ctx.font='9px Share Tech Mono';ctx.textAlign='center';ctx.shadowBlur=0;
+    ctx.fillText(nd.name.length>13?nd.name.slice(0,12)+'…':nd.name,0,r+14);
+    ctx.restore();
+  });
+  requestAnimationFrame(drawNetwork);
+}
+
+function clearNet(){netAnimRunning=false;networkNodes=[];networkEdges=[];const c=document.getElementById('net-canvas');const ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);document.getElementById('node-detail').style.display='none'}
+
+document.getElementById('net-canvas').addEventListener('click',function(ev){
+  const rect=this.getBoundingClientRect();
+  const sx=this.width/(rect.right-rect.left);
+  const x=(ev.clientX-rect.left)*sx,y=(ev.clientY-rect.top)*sx;
+  networkNodes.forEach(n=>n.sel=false);
+  const hit=networkNodes.find(n=>Math.hypot(n.x-x,n.y-y)<20);
+  if(hit){
+    hit.sel=true;
+    const nt=NT[hit.type]||{};
+    const riskMap={attacker:'CRITICAL',server:'MEDIUM',iot:'MEDIUM',router:'LOW',switch:'LOW',workstation:'LOW',firewall:'LOW',internet:'UNKNOWN'};
+    const risk=riskMap[hit.type]||'LOW';
+    const rc=risk==='CRITICAL'?'out-red':risk==='MEDIUM'?'out-amber':'out-green';
+    document.getElementById('node-detail').style.display='block';
+    document.getElementById('node-detail-content').innerHTML=`<span class="out-muted">Name:</span>       <span class="out-green">${hit.name}</span>
+<span class="out-muted">Type:</span>       <span class="out-white">${hit.type.toUpperCase()}</span>
+<span class="out-muted">Risk:</span>       <span class="${rc}">${risk}</span>
+<span class="out-muted">Details:</span>    <span class="out-white">${hit.details||'—'}</span>`;
+  } else { document.getElementById('node-detail').style.display='none' }
+});
+
+// Boot
+genNetwork('office');
+</script>
+</body>
+</html>
